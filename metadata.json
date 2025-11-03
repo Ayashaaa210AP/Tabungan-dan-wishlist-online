@@ -1,0 +1,5 @@
+{
+  "name": "Personal Savings Tracker",
+  "description": "A comprehensive savings tracker application to manage your finances, set savings goals, and maintain a wishlist. Log your savings in real-time, track progress towards your financial goals, and visually compare your savings against items you want to buy.",
+  "requestFramePermissions": []
+}
