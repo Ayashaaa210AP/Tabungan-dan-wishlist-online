@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import type { Transaction } from '../types';
 import { formatCurrency, formatDateWIB } from '../utils/formatters';
 import Card from './Card';
@@ -12,6 +12,7 @@ interface SavingsManagerProps {
 
 const SavingsManager: React.FC<SavingsManagerProps> = ({ totalSavings, transactions, onAddSaving }) => {
   const [amount, setAmount] = useState('');
+  const [filter, setFilter] = useState<'all' | 'income' | 'expense'>('all');
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const rawValue = e.target.value;
@@ -36,6 +37,17 @@ const SavingsManager: React.FC<SavingsManagerProps> = ({ totalSavings, transacti
     }
   };
   
+  const filteredTransactions = useMemo(() => {
+    switch (filter) {
+      case 'income':
+        return transactions.filter(tx => tx.amount >= 0);
+      case 'expense':
+        return transactions.filter(tx => tx.amount < 0);
+      default:
+        return transactions;
+    }
+  }, [transactions, filter]);
+
   return (
     <div className="space-y-6">
       <Card>
@@ -61,22 +73,33 @@ const SavingsManager: React.FC<SavingsManagerProps> = ({ totalSavings, transacti
       </Card>
       
       <Card>
-        <h2 className="text-xl font-bold mb-4">Riwayat Pemasukan Tabungan</h2>
+        <div className="mb-4">
+            <h2 className="text-xl font-bold mb-3">Riwayat Pemasukan dan Pengeluaran Tabungan</h2>
+            <div className="flex items-center gap-2">
+                <button onClick={() => setFilter('all')} className={`px-3 py-1 text-sm rounded-md transition-colors ${filter === 'all' ? 'bg-indigo-500 text-white' : 'bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500'}`}>Semua</button>
+                <button onClick={() => setFilter('income')} className={`px-3 py-1 text-sm rounded-md transition-colors ${filter === 'income' ? 'bg-green-500 text-white' : 'bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500'}`}>Pemasukan</button>
+                <button onClick={() => setFilter('expense')} className={`px-3 py-1 text-sm rounded-md transition-colors ${filter === 'expense' ? 'bg-red-500 text-white' : 'bg-slate-200 dark:bg-slate-600 hover:bg-slate-300 dark:hover:bg-slate-500'}`}>Pengeluaran</button>
+            </div>
+        </div>
         <div className="max-h-60 overflow-y-auto space-y-3 pr-2">
           {transactions.length > 0 ? (
-            transactions.map((tx) => (
-              <div key={tx.id} className="flex justify-between items-center bg-slate-50 dark:bg-slate-700/50 p-3 rounded-lg">
-                <div>
-                    <p className={`font-semibold ${tx.amount >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>{formatCurrency(tx.amount)}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{tx.timestamp}</p>
+            filteredTransactions.length > 0 ? (
+                filteredTransactions.map((tx) => (
+                <div key={tx.id} className="flex justify-between items-center bg-slate-50 dark:bg-slate-700/50 p-3 rounded-lg">
+                    <div>
+                        <p className={`font-semibold ${tx.amount >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-500 dark:text-red-400'}`}>{formatCurrency(tx.amount)}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">{tx.timestamp}</p>
+                    </div>
+                    {tx.amount >= 0 ? (
+                        <i className="fas fa-check-circle text-green-500"></i>
+                    ) : (
+                        <i className="fas fa-minus-circle text-red-500"></i>
+                    )}
                 </div>
-                {tx.amount >= 0 ? (
-                    <i className="fas fa-check-circle text-green-500"></i>
-                ) : (
-                    <i className="fas fa-minus-circle text-red-500"></i>
-                )}
-              </div>
-            ))
+                ))
+            ) : (
+                <p className="text-center text-slate-500 dark:text-slate-400 py-4">Tidak ada transaksi yang cocok dengan filter ini.</p>
+            )
           ) : (
             <p className="text-center text-slate-500 dark:text-slate-400 py-4">Belum ada transaksi.</p>
           )}
